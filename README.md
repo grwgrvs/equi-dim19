@@ -39,37 +39,16 @@ Pass a section name before the filename. For example, run `magma -b section:=lat
 | `catalogue` | Reconstructs all 1,704 catalogue entries and checks their real-rootedness, coefficient conditions, ordering, and coverage by the exclusion groups. |
 | `interlacing` | Checks the 971 direct, 563 simple-eigenvalue, and 19 integral-multiplicity exclusions. |
 | `cofactors` | Checks the 88 unsigned-row, 21 signed-row, and nine third-coordinate exclusions. |
-| `rank58` | Checks the cofactor tables and rank-bound arithmetic for the paper’s `p_771`. |
+| `rank` | Checks the cofactor tables and rank-bound arithmetic for the paper’s `p_771`. |
 | `euler` | Checks the polynomial and matrix identities for the paper’s `p_73` and `p_74`. |
 | `lattice` | Checks the determinant, signature, and principal-submatrix certificate calculations for the 30 lattice cases. |
 
-## Look up a candidate
+## Verify a specific candidate
 
-The script and the paper enumerate the same coefficient labels in different orders. The paper sorts the labels lexicographically. The script uses the row order of `D19CandidateLabels`. Both index candidates from zero.
-
-For example, the paper’s `p_1701` has coefficient label `[12,4,0 | -5]` and index 5 in the script. To run only its cofactor check, use the script index.
+Use the candidate number from the paper. Both the script and the paper number the candidates from 0 to 1703 in lexicographic order of their coefficient labels. For example, this command runs the cofactor check for `p_1701`.
 
 ```sh
-magma -b section:=cofactors candidate:=5 verify_dimension19.magma
-```
-
-To look up another candidate with Python 3, replace `1701` with its index in the paper and run this from the repository directory.
-
-```sh
-python3 - 1701 <<'PY'
-from ast import literal_eval
-from pathlib import Path
-import sys
-
-source = Path("verify_dimension19.magma").read_text(encoding="utf-8")
-labels = literal_eval(source.split("D19CandidateLabels :=", 1)[1].split(";", 1)[0].strip())
-paper_index = int(sys.argv[1])
-if not 0 <= paper_index < len(labels):
-    raise SystemExit(f"Paper index must be between 0 and {len(labels) - 1}.")
-label = sorted(labels)[paper_index]
-print(f"Script index {labels.index(label)}")
-print(f"Coefficient label {label}")
-PY
+magma -b section:=cofactors candidate:=1701 verify_dimension19.magma
 ```
 
 The `candidate` option is available for the 118 cofactor exclusions. For the other exclusions, run the corresponding section from the table above.
