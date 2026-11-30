@@ -12,7 +12,7 @@ cd equi-dim19
 magma -b verify_dimension19.magma
 ```
 
-The default run checks the embedded catalogue and every exclusion group. It ends with `Verification completed: all` and the Magma CPU time.
+The default run checks the embedded catalogue and every exclusion group. It ends with `Verification completed: all` and the Magma CPU time. Run the enumeration separately to verify that the catalogue contains every candidate.
 
 ## Regenerate the candidate catalogue
 
@@ -22,7 +22,7 @@ Run the independent enumeration to check completeness of the embedded catalogue.
 magma -b section:=enumeration verify_dimension19.magma
 ```
 
-On success, this prints `Independently enumerated exactly 1704 candidates.` To verify a smaller range, specify the first and last families, indexed from 1 and inclusive.
+On success, this prints `Independently enumerated exactly the 1704 candidates.` To verify a smaller range, specify the first and last families, indexed from 1 and inclusive.
 
 ```sh
 magma -b section:=enumeration firstfamily:=1 lastfamily:=3 verify_dimension19.magma
@@ -39,9 +39,11 @@ Pass a section name before the filename. For example, run `magma -b section:=lat
 | `catalogue` | Reconstructs all 1,704 catalogue entries and checks their real-rootedness, coefficient conditions, ordering, and coverage by the exclusion groups. |
 | `interlacing` | Checks the 971 direct, 563 simple-eigenvalue, and 19 integral-multiplicity exclusions. |
 | `cofactors` | Checks the 88 unsigned-row, 21 signed-row, and nine third-coordinate exclusions. |
-| `rank` | Checks the cofactor tables and rank-bound arithmetic for the paper’s `p_771`. |
+| `rank` | Checks the cofactor tables for `p_771`, the three remaining cofactors with `δ = 0`, and the rank-bound arithmetic. |
 | `euler` | Checks the polynomial and matrix identities for the paper’s `p_73` and `p_74`. |
-| `lattice` | Checks the determinant, signature, and principal-submatrix certificate calculations for the 30 lattice cases. |
+| `lattice` | Checks determinant and signature calculations and the principal-submatrix certificates for the 30 lattice cases, including the two forced signings for `p_112` in Table 13. |
+
+For some signed-row and third-coordinate exclusions, the verifier checks stored exact certificates against regenerated columns of the systems described in the paper.
 
 ## Verify a specific candidate
 
