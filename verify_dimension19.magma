@@ -1,0 +1,96 @@
+// Equiangular lines in dimension 19 and the lattice of a Seidel matrix.
+// Gary Greaves, Huu An Phan, and Haoran Zhu.
+//
+// Run: magma -b verify_dimension19.magma
+// Regenerate the catalogue: magma -b section:=enumeration verify_dimension19.magma
+// The enumeration is FeasiblePartial(73,(x+5)^54,73) specialized by exact
+// multiplicities of t+1, t, and t^2+t-1. It computes the critical-value
+// bounds directly instead of expanding the discriminant.
+// For a batch, add firstfamily:=1 lastfamily:=25.
+// Proof checks: catalogue, euler, eigenspace, interlacing, multiplicities,
+// cofactors, lattice. The rank section is an additional check for p_771.
+// For one cofactor candidate, use section:=cofactors candidate:=1701.
+//
+// The file includes the polynomial labels and witness data. Witnesses
+// are checked against regenerated equations in exact arithmetic.
+SetQuitOnError(true);
+
+// Exact arithmetic shared by the certificate checks.
+D19Z := Integers();
+D19Q := Rationals();
+D19P<D19t> := PolynomialRing(D19Q);
+D19ZP := PolynomialRing(D19Z);
+
+// T_d = d*y_d + sum_{k<d} y_k*T_{d-k}. Extract the same
+// coefficients from the logarithmic derivative of 1-Y.
+function D19OddPowerSums(y)
+    n := #y;
+    S<z> := PowerSeriesRing(Universe(y),n+1);
+    Y := S!([Universe(y)|0] cat y) + O(z^(n+1));
+    T := z*Derivative(Y)/(1-Y);
+    return [Coefficient(T,d) : d in [1..n]];
+end function;
+
+// C is the descending coefficient row of the normalized shifted polynomial.
+// Coefficient C[j+1] is the jth coefficient, including j=0 for the leading term.
+function D19OddCoefficientTest(C, j, n)
+    if j lt 4 then return true; end if;
+    if IsEven(j) then return IsEven(D19Z!C[j+1]); end if;
+    N := j-1;
+    R := Integers(2^(1+Valuation(N,2)));
+    inv := (R!n)^-1;
+    y := [R | (IsEven(k) select inv*(D19Z!C[k+2]) else
+        R!(D19Z!(2*C[k+3]+C[k+2]+2*C[k+1]*C[4]))) : k in [1..N-1]] cat [R!0];
+    T := D19OddPowerSums(y);
+    return &+[R | EulerPhi(N div d)*T[d] : d in Divisors(N)] eq R!(N*(D19Z!C[j+1]));
+end function;
+
+function D19OddTests(H, n)
+    if Degree(H) ne n then return false; end if;
+    C := [Coefficient(H, n-j) : j in [0..n]];
+    if C[1..3] ne [2,-n,0] or exists{a : a in C | Denominator(a) ne 1} then
+        return false;
+    end if;
+    C := ChangeUniverse(C, D19Z);
+    if exists{j : j in [4..n-1 by 2] | IsOdd(C[j+1])} then
+        return false;
+    end if;
+    // Compute the power sums once in a common modulus. For the test at
+    // N+1, setting y_N to zero only subtracts N*y_N from T_N.
+    R := Integers(2^(1+Max([Valuation(N,2) : N in [4..n-1 by 2]])));
+    inv := (R!n)^-1;
+    y := [R | (IsEven(k) select inv*C[k+2] else
+        R!(2*C[k+3]+C[k+2]+2*C[k+1]*C[4])) : k in [1..n-1]];
+    T := D19OddPowerSums(y);
+    for d in [4..n-1 by 2] do
+        z := &+[R | EulerPhi(d div q)*T[q] : q in Divisors(d)] - d*(y[d]+C[d+2]);
+        if (D19Z!z) mod 2^(1+Valuation(d,2)) ne 0 then return false; end if;
+    end for;
+    return true;
+end function;
+
+function D19IntegerSpanContains(rows, rhs)
+    if forall{v : v in rhs | v eq 0} then return true; end if;
+    if IsEmpty(rows) then return false; end if;
+    M := Matrix(D19Q,#rows,#rhs,&cat rows);
+    b := Vector(D19Q,rhs);
+    // The common scaling preserves the integer span.
+    D := LCM(Denominator(M),Denominator(b));
+    return ChangeRing(D*b,D19Z) in RowSpace(ChangeRing(D*M,D19Z));
+end function;
+
+function D19VerifyDual(rows, b, y)
+    return InnerProduct(b,y) lt 0 and
+        forall{row : row in rows | InnerProduct(row,y) ge 0};
+end function;
+
+// Attempt an exact witness using the support of a floating-point LP solution.
+function D19PrimalWitness(A, b)
+    d := Ncols(A);
+    n := Nrows(A);
+    scales := [Max([Abs(b[j])] cat [ Abs(A[i,j]) : i in [1..n] ])
+        : j in [1..d]];
+    L := Matrix(D19Q, d, n, &cat[[A[i,j]/scales[j] : i in [1..n]] : j in [1..d]]);
+    v, status := MaximalSolution(L, ZeroMatrix(D19Q,d,1),
+        Matrix(D19Q,d,1,[b[j]/scales[j] : j in [1..d]]), ZeroMatrix(D19Q,1,n));
+    if status ne 0 then return false; end if;
